@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#FFF3E6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Brew Log">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -313,19 +313,19 @@ input[type].opt,textarea.opt,select.opt{background:color-mix(in srgb,var(--field
 .vsweet{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 4;opacity:.8}
 .vsw{fill:var(--accent)}
 /* ===== Look: bold game-card style (inspired by NYT Games). Saturated flat cards, heavy serif titles, black ink. ===== */
-:root{--bg:#FAFAFA;--ink:#121212;--muted:#555;--accent:#121212;--accent-ink:#FFFFFF;--accent-soft:#ECECEC;--viz:#121212;--card:#F0F0F0;--line:#E2E2E2;--fieldbg:#EFEFEF;--chipbg:#EFEFEF;--bar:#121212;--bar-ink:#E8E8E8;--cta:#F7DA21;--cta-ink:#121212;
-  --t1:#B5E352;--d1:#121212;--t2:#FB9B00;--d2:#121212;--t3:#93B8F6;--d3:#121212;--t4:#DCA6D4;--d4:#121212;--sfield:rgba(255,255,255,.92);
+:root{--bg:#FFF3E6;--ink:#221A5B;--muted:#5A5380;--accent:#221A5B;--accent-ink:#FFF3E6;--accent-soft:#F6E3D0;--viz:#221A5B;--card:#FFE9D2;--line:#EBD6C0;--fieldbg:#FCEBD9;--chipbg:#FCEBD9;--bar:#221A5B;--bar-ink:#FFF3E6;--cta:#FFD300;--cta-ink:#221A5B;--hot:#FF35B2;
+  --t1:#81EAB6;--d1:#221A5B;--t2:#FF8CCD;--d2:#221A5B;--t3:#7CCBFF;--d3:#221A5B;--t4:#DAA6FF;--d4:#221A5B;--sfield:rgba(255,255,255,.92);
   --font-display:"Chunk","Rockwell Extra Bold","Rockwell","Georgia","Times New Roman",serif}
 .brand,fieldset.sec>legend,.tcard h3,.recent h2,.ih,.tile .tv,.rate-lbl{font-family:var(--font-display)!important;font-weight:900!important;letter-spacing:-.01em!important}
-.brand{font-size:30px}
+.brand{font-size:30px;color:var(--hot)}
 fieldset.sec{border-radius:24px;padding:24px 20px}
 fieldset.sec>legend{font-size:32px;line-height:1.05;margin-bottom:2px}
-fieldset.sec>legend::after{display:block;font-family:var(--font-ui);font-weight:400;font-size:15px;letter-spacing:0;color:rgba(18,18,18,.78);margin-top:4px}
+fieldset.sec>legend::after{display:block;font-family:var(--font-ui);font-weight:400;font-size:15px;letter-spacing:0;color:rgba(34,26,91,.78);margin-top:4px}
 fieldset.sec:nth-of-type(1)>legend::after{content:"What you are brewing, and how."}
 fieldset.sec:nth-of-type(2)>legend::after{content:"Grind setting and weights."}
 fieldset.sec:nth-of-type(3)>legend::after{content:"When and how much for each pour."}
 fieldset.sec:nth-of-type(4)>legend::after{content:"How the cup turned out."}
-fieldset.sec .hint,fieldset.sec small,fieldset.sec .status{color:rgba(18,18,18,.75)}
+fieldset.sec .hint,fieldset.sec small,fieldset.sec .status{color:rgba(34,26,91,.75)}
 fieldset.sec .field>label,fieldset.sec .lbl{font-weight:700}
 .btn.small,fieldset.sec .btn.small,.btn.ghost{box-shadow:0 3px 0 -1px rgba(0,0,0,.14),0 6px 0 -2px rgba(0,0,0,.07);margin-bottom:7px}
 .btn.primary,#saveBtn{box-shadow:none}
@@ -335,8 +335,8 @@ nav.tabs button{border-radius:999px;font-weight:600}
 .tcard h3{font-size:22px}
 .recent h2,.ih{font-size:24px!important}
 .card{border-radius:12px}
-.tag,.rate{background:#121212;color:#fff}
-.vsweet{stroke:#121212}.vsw{fill:#121212}.tbest{color:#121212}
+.tag,.rate{background:#221A5B;color:#fff}
+.vsweet{stroke:var(--hot)}.vsw{fill:var(--hot)}.tbest{color:var(--ink)}
 #panel-dose fieldset.sec>legend::after{content:"Fill in all three."}
 .bhead .b1{align-items:center}
 .bhead .b1 strong{flex:1 1 auto}
@@ -346,7 +346,7 @@ nav.tabs button{border-radius:999px;font-weight:600}
 .tnet{font-family:var(--font-num);font-weight:700;font-size:26px;min-height:44px;display:flex;align-items:center}
 .tnet.warn{font-family:var(--font-ui);font-size:14px;font-weight:600;color:#b3261e}
 .tprimary{background:var(--t4);border:0}
-.tprimary .hint,.tprimary .b2{color:rgba(18,18,18,.75)}
+.tprimary .hint,.tprimary .b2{color:rgba(34,26,91,.75)}
 .tprimary input[type]{background:var(--sfield)}
 .tnamefix{min-height:44px;display:flex;align-items:center;font-weight:700}
 </style>
