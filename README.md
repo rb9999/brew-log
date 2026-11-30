@@ -2,7 +2,7 @@
 
 A pour-over brew log. Enter each brew the way you would write it on a paper index card, then search your brews, see trends (including the grind, water temperature and drawdown that have worked best) and get ideas for the next cup.
 
-Features: brew log with pour schedules (including Switch valve timing), coffees and bags, a dose calculator, tare weights, notes and trends. It is one HTML file with no build step and no dependencies, made for phones and tablets.
+Features: brew log with pour schedules (including Switch valve timing), a home-roast log with a timer, coffees and bags, a dose calculator, tare weights, notes and trends. It is one HTML file with no build step and no dependencies, made for phones and tablets.
 
 > **Read this first: security and trust**
 > - **The server has no login.** Anyone who can reach its address can read and change your data. Keep it on your home network or behind a VPN such as Tailscale. Do not expose it to the internet.
