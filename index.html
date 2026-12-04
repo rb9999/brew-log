@@ -509,6 +509,7 @@ nav.tabs button{border-radius:999px;font-weight:600}
           <div class="field rate-field">
             <label for="f_rating" class="rate-lbl">Rating, 1.0 to 10.0</label>
             <input type="text" inputmode="decimal" class="num rate-in" id="f_rating" placeholder="N/A" aria-label="Rating from 1.0 to 10.0">
+            <span class="hint" id="o_rateRange" aria-live="polite"></span>
           </div>
           <div class="field">
             <label for="f_notes">Notes</label>
@@ -939,7 +940,10 @@ function updateBanner(){var bar=$('#stateBar');if(!bar)return;
     var last=history[0];if(last){btn.hidden=false;btn.textContent='Copy last brew';btn.onclick=function(){startFrom(last)}}else btn.hidden=true}
   else if(startedFrom){bar.style.borderColor='var(--viz,#888)';msg.innerHTML='<strong>'+esc(startedFrom)+'</strong>';btn.hidden=false;btn.textContent='Start over';btn.onclick=function(){st=blank();startedFrom='';syncInputs();toast('Form cleared.')}}
   else{bar.style.borderColor='var(--warn,#b8860b)';msg.innerHTML='<strong>Draft in progress</strong> <span class="hint">'+(st.coffee?esc(coffeeLabel(st.coffee)):'no coffee chosen yet')+'. Not saved yet.</span>';btn.hidden=false;btn.textContent='Start a new brew';btn.onclick=function(){st=blank();startedFrom='';syncInputs();toast('Form cleared.')}}}
-function update(){
+function rateRange(){var e=$('#o_rateRange');if(!e)return;var n=(st.coffee||'').trim().toLowerCase();
+  var rs=n?history.filter(function(h){return h.id!==editId&&(h.coffee||'').trim().toLowerCase()===n}).map(function(h){return num(h.rating)}).filter(function(x){return x!=null}):[];
+  e.textContent=rs.length?'Best '+Math.max.apply(null,rs).toFixed(1)+' \u00b7 Worst '+Math.min.apply(null,rs).toFixed(1)+' ('+rs.length+(rs.length===1?' rated brew':' rated brews')+' of this coffee)':(n?'No rated brews of this coffee yet.':'')}
+function update(){rateRange();
   refreshTotal();
   /* Tap water has no level: keep the Level box empty and locked while Tap is selected */
   var lvl=$('#f_waterLevel'),tapW=st.waterName==='Tap';if(tapW&&st.waterLevel){st.waterLevel='';lvl.value=''}lvl.disabled=tapW;lvl.placeholder=tapW?'n/a':'42';
