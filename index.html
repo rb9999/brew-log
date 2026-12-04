@@ -874,16 +874,16 @@ function renderPours(){var box=$('#pours');box.innerHTML='';pvShown=isSw();
     '<span class="delta" id="pd'+i+'"></span>'+
     '<button type="button" class="icon" data-rm="'+i+'" aria-label="Remove pour '+(i+1)+'"'+(st.pours.length<2?' disabled':'')+'>×</button>';
     box.appendChild(r);
-    if(pvShown){var cl=p.valve==='closed',v=document.createElement('div');v.className='pv';
-      v.innerHTML='<span>Valve</span><button type="button" class="chip" data-vv="open" data-i="'+i+'" aria-pressed="'+(!cl)+'">Open</button><button type="button" class="chip" data-vv="closed" data-i="'+i+'" aria-pressed="'+cl+'">Closed</button>'+
+    if(pvShown){var ks=p.valve==='closed'&&!!p.keep,cl=p.valve==='closed'&&!ks,v=document.createElement('div');v.className='pv';
+      v.innerHTML='<span>Valve</span><button type="button" class="chip" data-vv="open" data-i="'+i+'" aria-pressed="'+(!cl)+'">Open</button><button type="button" class="chip" data-vv="closed" data-i="'+i+'" aria-pressed="'+cl+'">Closed</button><button type="button" class="chip" data-vv="keep" data-i="'+i+'" aria-pressed="'+ks+'">Stays closed</button>'+
         (cl?'<span>opens at</span><input type="text" inputmode="numeric" id="po'+i+'" data-i="'+i+'" data-f="ot" value="'+esc(p.ot||'')+'" placeholder="1:30" aria-label="Pour '+(i+1)+' valve open time"><span id="pg'+i+'"></span>':'');
       box.appendChild(v)}})}
 $('#pours').addEventListener('input',function(e){var d=e.target.dataset;if(d.f){st.pours[+d.i][d.f]=e.target.value;if(st.schedule){st.schedule='';renderScheduleSel()}update()}});
 $('#pours').addEventListener('change',function(e){var d=e.target.dataset;if(d.f==='t'||d.f==='ot'){var t=parseT(e.target.value);if(t!=null){e.target.value=fmtT(t);st.pours[+d.i][d.f]=e.target.value;update()}}});
 $('#pours').addEventListener('click',function(e){var vb=e.target.closest('[data-vv]');
-  if(vb){var pp=st.pours[+vb.dataset.i];pp.valve=vb.dataset.vv;if(pp.valve==='open')delete pp.ot;st.schedule='';renderScheduleSel();renderPours();update();var oe=$('#po'+vb.dataset.i);if(oe&&pp.valve==='closed')oe.focus();return}
+  if(vb){var pp=st.pours[+vb.dataset.i];var vv=vb.dataset.vv;pp.valve=vv==='keep'?'closed':vv;if(vv==='keep')pp.keep=true;else delete pp.keep;if(vv!=='closed')delete pp.ot;st.schedule='';renderScheduleSel();renderPours();update();var oe=$('#po'+vb.dataset.i);if(oe&&vv==='closed')oe.focus();return}
   var b=e.target.closest('[data-rm]');if(b&&st.pours.length>1){st.pours.splice(+b.dataset.rm,1);st.schedule='';renderScheduleSel();renderPours();update()}});
-$('#addPour').addEventListener('click',function(){st.schedule='';renderScheduleSel();var pv0=st.pours[st.pours.length-1],np={t:'',up:''};if(isSw())np.valve=(pv0&&pv0.valve)||'open';st.pours.push(np);renderPours();update();var el=$('#pt'+(st.pours.length-1));if(el)el.focus()});
+$('#addPour').addEventListener('click',function(){st.schedule='';renderScheduleSel();var pv0=st.pours[st.pours.length-1],np={t:'',up:''};if(isSw()){np.valve=(pv0&&pv0.valve)||'open'}st.pours.push(np);renderPours();update();var el=$('#pt'+(st.pours.length-1));if(el)el.focus()});
 
 function ratioOn(){return num(st.ratio)>0&&st.ratioMode!=='manual'}
 function calcFrom(which){var R=num(st.ratio),c=num(st.coffeeT),w=num(st.waterT);if(!(R>0))return;
@@ -907,9 +907,9 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-step]'),function(b
   var v=cur+step;el.value=step%1===0?String(Math.round(v)):v.toFixed(1);st[id.slice(2)]=el.value;update()})});
 
 function valveLine(h){var ps=h.pours||[];if(!/switch/i.test(h.method||'')||!ps.some(function(p){return p.valve}))return'';
-  return ps.map(function(p,i){return'P'+(i+1)+' '+(p.valve==='closed'?'closed'+(p.ot?', opens '+p.ot:''):'open')}).join(' · ')}
+  return ps.map(function(p,i){return'P'+(i+1)+' '+(p.valve==='closed'?'closed'+(p.keep?', stays closed':p.ot?', opens '+p.ot:''):'open')}).join(' · ')}
 function valveCheck(){if(!isSw())return'';var ps=st.pours,dd=parseT(st.dd);
-  for(var i=0;i<ps.length;i++){var p=ps[i];if(p.valve!=='closed')continue;var t=parseT(p.t),o=parseT(p.ot),nx=ps[i+1]?parseT(ps[i+1].t):null;
+  for(var i=0;i<ps.length;i++){var p=ps[i];if(p.valve!=='closed')continue;if(p.keep){if(i===ps.length-1)return'Pour '+(i+1)+': the valve stays closed, but there is no next pour. Set an open time.';continue}var t=parseT(p.t),o=parseT(p.ot),nx=ps[i+1]?parseT(ps[i+1].t):null;
     if(o!=null&&t!=null&&o<=t)return'Pour '+(i+1)+': the valve should open after the pour starts.';
     if(o!=null&&nx!=null&&o>=nx)return'Pour '+(i+1)+': the valve should open before pour '+(i+2)+' starts.';
     if(o!=null&&dd!=null&&o>=dd)return'Pour '+(i+1)+': the valve should open before drawdown ends.'}
@@ -1074,9 +1074,9 @@ $('#form').addEventListener('submit',function(e){e.preventDefault();
   if(num(st.coffeeA)==null&&num(st.coffeeT)==null)miss.push({n:'coffee weight',id:'f_coffeeT'});
   if(num(st.waterA)==null&&num(st.waterT)==null)miss.push({n:'water weight',id:'f_waterT'});
   if(num(st.rating)==null)miss.push({n:'rating',id:'f_rating'});
-  if(isSw())st.pours.forEach(function(p,i){if(p.valve==='closed'&&parseT(p.ot)==null)miss.push({n:'valve open time (pour '+(i+1)+')',id:'po'+i})});
-  if(miss.length&&!confirm('Missing: '+miss.map(function(m){return m.n}).join(', ')+'.\n\nOK saves the brew anyway (the rating is saved as N/A). Cancel lets you fill them in.')){var fe=$('#'+miss[0].id);fe.scrollIntoView({block:'center'});fe.focus();return}
-  if(isSw())st.pours.forEach(function(p){if(!p.valve)p.valve='open'});else st.pours.forEach(function(p){delete p.valve;delete p.ot});
+  if(isSw())st.pours.forEach(function(p,i){if(p.valve==='closed'&&!p.keep&&parseT(p.ot)==null)miss.push({n:'valve open time (pour '+(i+1)+')',id:'po'+i});if(p.valve==='closed'&&p.keep&&i===st.pours.length-1)miss.push({n:'valve open time (pour '+(i+1)+', the last pour cannot stay closed)',id:'pt'+i})});
+  if(miss.length&&!confirm('Missing: '+miss.map(function(m){return m.n}).join(', ')+'.\n\nOK saves the brew anyway, exactly as entered'+(num(st.rating)==null?' (no rating is saved as N/A)':'')+'. Cancel lets you fill them in.')){var fe=$('#'+miss[0].id);fe.scrollIntoView({block:'center'});fe.focus();return}
+  if(isSw())st.pours.forEach(function(p){if(!p.valve)p.valve='open'});else st.pours.forEach(function(p){delete p.valve;delete p.ot;delete p.keep});
   if(editId!=null){var ix=-1;history.forEach(function(h,i){if(h.id===editId)ix=i});
     if(ix>-1){var u=JSON.parse(JSON.stringify(st));u.id=editId;u.date=history[ix].date;u.level=(coffeeRec(u.coffee)||{}).level||'';if(history[ix].ex)u.ex=true;history[ix]=u}
     endEdit();syncInputs();renderHist();renderBrews();showTab('brews');toast('Brew updated.');return}
@@ -1096,7 +1096,7 @@ $('#editCancel').addEventListener('click',function(){endEdit();syncInputs();show
 var SMODES=[['x','x coffee'],['pct','% of water'],['g','grams'],['rest','rest of water']];
 function calcSteps(steps,c,w){var cum=0;return steps.map(function(p){var v=num(p.v),add=null;
   if(p.mode==='x'){if(v!=null&&c)add=v*c}else if(p.mode==='pct'){if(v!=null&&w)add=v/100*w}else if(p.mode==='g'){if(v!=null)add=v}else if(p.mode==='rest'){if(w)add=Math.max(0,w-cum)}
-  if(add==null)return{t:p.t,add:null,up:null,valve:p.valve,ot:p.ot};cum+=add;return{t:p.t,add:add,up:cum,valve:p.valve,ot:p.ot}})}
+  if(add==null)return{t:p.t,add:null,up:null,valve:p.valve,ot:p.ot,keep:p.keep};cum+=add;return{t:p.t,add:add,up:cum,valve:p.valve,ot:p.ot,keep:p.keep}})}
 function schedWeights(){var wa=num(st.waterA),wt=num(st.waterT),ca=num(st.coffeeA),ct=num(st.coffeeT);return{c:ca!=null?ca:ct,w:wa!=null?wa:wt}}
 function schedOrder(){return schedules.map(function(x,i){return i}).sort(function(a,b){return schedules[a].name.localeCompare(schedules[b].name,undefined,{numeric:true,sensitivity:'base'})})}
 function schedByName(n){return schedules.filter(function(x){return x.name===n})[0]}
@@ -1110,10 +1110,10 @@ function applyRatio(sc){var R=num(sc.ratio);
   else if(st.ratioAuto){st.ratio='';st.ratioAuto=false;st.calc='';$('#f_ratio').value=''}}
 function applySchedule(msg){var sc=schedByName(st.schedule);if(!sc)return;if(msg)applyRatio(sc);var W=schedWeights(),r=calcSteps(sc.steps,W.c,W.w);
   if(scMethods(sc).length===1&&!st.method){st.method=scMethods(sc)[0];renderChips()}
-  st.pours=r.map(function(x){var o={t:x.t||'',up:x.up==null?'':String(r1(x.up))};if(x.valve){o.valve=x.valve;if(x.valve==='closed'&&x.ot)o.ot=x.ot}return o});if(!st.pours.length)st.pours=[{t:'0:00',up:''}];
+  st.pours=r.map(function(x){var o={t:x.t||'',up:x.up==null?'':String(r1(x.up))};if(x.valve){o.valve=x.valve;if(x.valve==='closed'){if(x.keep)o.keep=true;else if(x.ot)o.ot=x.ot}}return o});if(!st.pours.length)st.pours=[{t:'0:00',up:''}];
   renderPours();update();if(msg){toast(W.c&&W.w?'Applied '+sc.name+'.':'Applied '+sc.name+'. Enter coffee and water weights to fill in the amounts.')}}
 $('#f_schedule').addEventListener('change',function(e){st.schedule=e.target.value;if(st.schedule)applySchedule(true);else update()});
-function schedSummary(sc){return sc.steps.map(function(p){var m=p.mode,v=p.v;return(m==='x'?v+'x':m==='pct'?v+'%':m==='g'?v+' g':'rest')+(p.valve==='closed'?' (closed'+(p.ot?', opens '+p.ot:'')+')':p.valve==='open'?' (open)':'')}).join(' · ')}
+function schedSummary(sc){return sc.steps.map(function(p){var m=p.mode,v=p.v;return(m==='x'?v+'x':m==='pct'?v+'%':m==='g'?v+' g':'rest')+(p.valve==='closed'?' (closed'+(p.keep?', stays closed':p.ot?', opens '+p.ot:'')+')':p.valve==='open'?' (open)':'')}).join(' · ')}
 var STARTERS=[{name:'4:6 method',method:'V60',about:'Tetsu Kasuya, V60. Five equal pours, 45 seconds apart. The first two (40% of the water) steer sweetness and acidity, the last three (60%) set the strength.',
   steps:[0,45,90,135,180].map(function(t){return{t:Math.floor(t/60)+':'+('0'+t%60).slice(-2),mode:'pct',v:'20'}})},
   {name:'Kalita Wave pulse pours',method:'Kalita Wave',about:'Kalita Wave. Bloom with 2x the coffee weight, then three pulse pours about 40 seconds apart. The last pour takes whatever water is left. The flat bed is forgiving, so pour height and speed matter less. Aim to finish draining around 3:00 to 3:30.',
@@ -1150,8 +1150,8 @@ function renderSteps(){var box=$('#p_steps');box.innerHTML='';var c=num($('#p_pc
       '<input type="text" inputmode="numeric" data-i="'+i+'" data-f="t" value="'+esc(p.t)+'" placeholder="time" aria-label="Pour '+(i+1)+' start time" style="width:72px;font-family:var(--font-num)">'+
       (p.mode==='rest'?'':'<input type="text" inputmode="decimal" data-i="'+i+'" data-f="v" value="'+esc(p.v)+'" aria-label="Pour '+(i+1)+' amount" style="width:72px;font-family:var(--font-num)">')+
       '<select data-i="'+i+'" data-f="mode" aria-label="Pour '+(i+1)+' unit" style="width:auto;flex:1 1 120px">'+SMODES.map(function(m){return'<option value="'+m[0]+'"'+(p.mode===m[0]?' selected':'')+'>'+m[1]+'</option>'}).join('')+'</select>'+
-      (schedSw()?'<select data-i="'+i+'" data-f="valve" aria-label="Pour '+(i+1)+' valve (Switch only)" style="width:auto;flex:0 1 130px"><option value="">No valve</option><option value="open"'+(p.valve==='open'?' selected':'')+'>Valve open</option><option value="closed"'+(p.valve==='closed'?' selected':'')+'>Valve closed</option></select>':'')+
-      (p.valve==='closed'?'<input type="text" inputmode="numeric" data-i="'+i+'" data-f="ot" value="'+esc(p.ot||'')+'" placeholder="opens at" aria-label="Pour '+(i+1)+' valve open time" style="width:80px;font-family:var(--font-num)">':'')+
+      (schedSw()?'<select data-i="'+i+'" data-f="valve" aria-label="Pour '+(i+1)+' valve (Switch only)" style="width:auto;flex:0 1 130px"><option value="">No valve</option><option value="open"'+(p.valve==='open'?' selected':'')+'>Valve open</option><option value="closed"'+(p.valve==='closed'&&!p.keep?' selected':'')+'>Valve closed</option><option value="keep"'+(p.valve==='closed'&&p.keep?' selected':'')+'>Valve stays closed</option></select>':'')+
+      (p.valve==='closed'&&!p.keep?'<input type="text" inputmode="numeric" data-i="'+i+'" data-f="ot" value="'+esc(p.ot||'')+'" placeholder="opens at" aria-label="Pour '+(i+1)+' valve open time" style="width:80px;font-family:var(--font-num)">':'')+
       '<span class="hint" id="pv'+i+'" style="font-family:var(--font-num)"></span>'+
       '<button type="button" class="icon" data-rm="'+i+'" aria-label="Remove pour '+(i+1)+'"'+(sf.steps.length<2?' disabled':'')+'>×</button>';
     box.appendChild(row)});updPrev()}
@@ -1160,7 +1160,7 @@ function updPrev(){var c=num($('#p_pc').value),w=num($('#p_pw').value),r=calcSte
 $('#p_steps').addEventListener('input',function(e){var d=e.target.dataset;if(d.f==='t'||d.f==='v'||d.f==='ot'){sf.steps[+d.i][d.f]=e.target.value;updPrev()}});
 $('#p_steps').addEventListener('change',function(e){var d=e.target.dataset;
   if(d.f==='mode'){sf.steps[+d.i].mode=e.target.value;if(e.target.value==='rest')sf.steps[+d.i].v='';renderSteps()}
-  if(d.f==='valve'){var sx=sf.steps[+d.i];if(e.target.value)sx.valve=e.target.value;else delete sx.valve;if(sx.valve!=='closed')delete sx.ot;renderSteps()}
+  if(d.f==='valve'){var sx=sf.steps[+d.i];var vv=e.target.value;if(vv)sx.valve=vv==='keep'?'closed':vv;else delete sx.valve;if(vv==='keep')sx.keep=true;else delete sx.keep;if(vv!=='closed')delete sx.ot;renderSteps()}
   if(d.f==='t'||d.f==='ot'){var t=parseT(e.target.value);if(t!=null){e.target.value=fmtT(t);sf.steps[+d.i][d.f]=e.target.value}}});
 $('#p_steps').addEventListener('click',function(e){var b=e.target.closest('[data-rm]');if(b&&sf.steps.length>1){sf.steps.splice(+b.dataset.rm,1);renderSteps()}});
 $('#p_addStep').addEventListener('click',function(){sf.steps.push({t:'',mode:'x',v:''});renderSteps()});
@@ -1170,7 +1170,7 @@ $('#p_cancel').addEventListener('click',function(){$('#p_form').hidden=true});
 $('#p_form').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur()}});
 $('#p_save').addEventListener('click',function(){var n=$('#p_name').value.trim();if(!n){$('#p_name').focus();toast('Give the schedule a name.');return}
   if(schedules.some(function(x,i){return x.name===n&&i!==sedit})){toast('A schedule with that name already exists.');return}
-  var old=sedit!=null?schedules[sedit].name:null;sf.name=n;sf.desc=$('#p_desc').value.trim();var rr=num($('#p_ratio').value);if(rr>0)sf.ratio=String(rr);else delete sf.ratio;delete sf.method;if(sf.methods.length&&sf.methods.indexOf('Switch')<0)sf.steps.forEach(function(x){delete x.valve;delete x.ot});
+  var old=sedit!=null?schedules[sedit].name:null;sf.name=n;sf.desc=$('#p_desc').value.trim();var rr=num($('#p_ratio').value);if(rr>0)sf.ratio=String(rr);else delete sf.ratio;delete sf.method;if(sf.methods.length&&sf.methods.indexOf('Switch')<0)sf.steps.forEach(function(x){delete x.valve;delete x.ot;delete x.keep});
   if(sedit==null)schedules.push(sf);else{schedules[sedit]=sf;if(old!==n&&st.schedule===old)st.schedule=n}
   $('#p_form').hidden=true;renderScheduleSel();renderSchedules();toast('Saved '+n+'.')});
 
@@ -1182,7 +1182,7 @@ $('#rmExamples').addEventListener('click',function(){var n=history.filter(functi
 function startFrom(h){if(editId!=null)endEdit();var b=blank();
   ['coffee','method','waterName','waterLevel','waterT','coffeeT','grinder','grind','temp','filter'].forEach(function(k){if(h[k]!=null&&h[k]!=='')b[k]=h[k]});
   b.tech=(h.tech||[]).slice();if(h.schedule&&schedByName(h.schedule))b.schedule=h.schedule;
-  b.pours=(h.pours&&h.pours.length)?h.pours.map(function(p){var o={t:p.t,up:p.up};if(p.valve){o.valve=p.valve;if(p.ot)o.ot=p.ot}return o}):[{t:'0:00',up:''}];
+  b.pours=(h.pours&&h.pours.length)?h.pours.map(function(p){var o={t:p.t,up:p.up};if(p.valve){o.valve=p.valve;if(p.keep)o.keep=true;else if(p.ot)o.ot=p.ot}return o}):[{t:'0:00',up:''}];
   if(!coffeeRec(h.coffee))coffees.push({name:h.coffee,roaster:'',roast:''});
   st=b;startedFrom='Started from '+coffeeLabel(h.coffee)+(h.date?' · '+dateLabel(h.date):'')+'. Results are blank.';syncInputs();showTab('log');toast('Started from '+h.coffee+'. Results are blank.');window.scrollTo({top:0,behavior:'smooth'})}
 /* tare weights */
