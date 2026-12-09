@@ -1068,7 +1068,8 @@ function renderCoffeeCards(){persist();var ul=$('#c_list'),ua=$('#c_arch');ul.in
 $('#c_q').addEventListener('input',renderCoffeeCards);
 function srcOf(c){return c&&c.home?'home':'store'}
 function cSrc(){var b=document.querySelector('#c_src .chip[aria-pressed=true]');return b?b.dataset.src:''}
-Array.prototype.forEach.call(document.querySelectorAll('#c_src .chip'),function(b){b.addEventListener('click',function(){Array.prototype.forEach.call(document.querySelectorAll('#c_src .chip'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});renderCoffeeCards()})});
+Array.prototype.forEach.call(document.querySelectorAll('#c_src .chip'),function(b){b.addEventListener('click',function(){Array.prototype.forEach.call(document.querySelectorAll('#c_src .chip'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});try{localStorage.setItem('brewlog.csrc',b.dataset.src)}catch(e){}renderCoffeeCards()})});
+try{var cs0=localStorage.getItem('brewlog.csrc');if(cs0==='home'||cs0==='store'){Array.prototype.forEach.call(document.querySelectorAll('#c_src .chip'),function(x){x.setAttribute('aria-pressed',x.dataset.src===cs0?'true':'false')});renderCoffeeCards()}}catch(e){}
 $('#c_rebuy').addEventListener('click',function(){var on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',on);renderCoffeeCards()});
 $('#f_grinder').addEventListener('change',function(e){if(e.target.value==='__def'){var g=grinders.filter(function(x){return x.code===st.grinder})[0];if(g){grinders.forEach(function(x){delete x.def});g.def=true;toast(g.code+' is now your default grinder for new brews.')}renderGrinders();update()}
   else if(e.target.value==='__add'){e.target.value=st.grinder;$('#addGrinder').hidden=false;$('#ag_code').focus()}else{st.grinder=e.target.value;renderGrinders();update()}});
