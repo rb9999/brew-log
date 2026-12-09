@@ -1025,7 +1025,7 @@ $('#ac_home').addEventListener('click',function(){this.setAttribute('aria-presse
 $('#addCoffee').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$('#ac_add').click()}});
 $('#ac_add').addEventListener('click',function(){var n=$('#ac_name').value.trim();if(!n){$('#ac_name').focus();return}
   var data={name:n,roaster:$('#ac_roaster').value.trim(),roast:$('#ac_roast').value,level:$('#ac_level').value,flavor:$('#ac_flavor').value.trim(),comment:$('#ac_comment').value.trim()};if($('#ac_home').getAttribute('aria-pressed')==='true')data.home=true;
-  if(editIdx>=0){var oc=coffees[editIdx],old=oc.name;data.archived=oc.archived;data.bags=oc.bags;coffees[editIdx]=data;if(st.coffee===old)st.coffee=n;
+  if(editIdx>=0){var oc=coffees[editIdx],old=oc.name;data.archived=oc.archived;data.bags=oc.bags;if(oc.rebuy)data.rebuy=true;coffees[editIdx]=data;if(st.coffee===old)st.coffee=n;
     history.forEach(function(h){if(h.coffee===old||h.coffee===n){h.coffee=n;h.level=data.level}});toast('Saved '+n)}
   else{var ex=coffeeRec(n);if(ex){var wasA=ex.archived;for(var k in data)ex[k]=data[k];if(wasA){ex.archived=false;ex.bags=(ex.bags||1)+1;toast('Added '+n+' back as bag '+ex.bags)}else toast('Saved '+n)}else{data.bags=1;coffees.push(data);toast('Added '+n)}}
   closeCoffeeForm();renderCoffees();renderCoffeeCards();renderHist();update()});
