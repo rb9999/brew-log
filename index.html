@@ -208,6 +208,10 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:44px}
 .moreWrap{position:relative;display:inline-block}
 .moreMenu{position:absolute;bottom:calc(100% + 8px);left:0;min-width:190px;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:2px;z-index:40;box-shadow:0 6px 0 rgba(0,0,0,.18)}
 .moreMenu[hidden]{display:none}
+.srcRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.srcTog{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.srcTog button{font:inherit;font-size:12px;line-height:1;padding:6px 10px;min-height:28px;background:transparent;color:var(--muted);border:0;cursor:pointer}
+.srcTog button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
 .rtimer{background:var(--surface);border:2px solid var(--ink);border-radius:16px;padding:10px;margin:12px 0}
 .rclock{font-family:var(--font-num);font-size:60px;font-weight:700;text-align:center;line-height:1.1;padding:6px 0 10px;letter-spacing:.02em}
 .rtimer .acts{display:flex;gap:8px}.rtimer .acts .btn{flex:1;min-height:54px;font-size:17px;margin:0}
@@ -396,7 +400,7 @@ nav.tabs button{border-radius:999px;font-weight:600}
         <fieldset class="sec">
           <legend>Coffee and water</legend>
           <div class="field">
-            <label for="f_coffee">Coffee</label>
+            <div class="srcRow"><label for="f_coffee">Coffee</label><span class="srcTog" role="group" aria-label="Which coffees to list"><button type="button" data-bs="store" aria-pressed="true">Store</button><button type="button" data-bs="home" aria-pressed="false">Home roast</button></span></div>
             <select id="f_coffee"></select>
             <span class="hint" id="o_coffeeInfo"></span>
           </div>
@@ -801,8 +805,11 @@ var editing=false;
 function coffeeLabel(n){var c=coffeeRec(n),r=c&&c.roaster?c.roaster.trim():'';return(r&&n.toLowerCase().indexOf(r.toLowerCase())!==0)?r+' '+n:n}
 function coffeeRec(n){for(var i=0;i<coffees.length;i++)if(coffees[i].name===n)return coffees[i];return null}
 
-function renderCoffees(){var s=$('#f_coffee');
-  s.innerHTML='<option value="">'+(coffees.some(function(c){return!c.archived})?'Choose a coffee…':'No coffees yet. Add one on the Coffees tab.')+'</option>'+coffees.filter(function(c){return!c.archived||c.name===st.coffee}).sort(function(a,b){return coffeeLabel(a.name).localeCompare(coffeeLabel(b.name),undefined,{numeric:true,sensitivity:'base'})}).map(function(c){return'<option value="'+esc(c.name)+'">'+esc(coffeeLabel(c.name))+(c.archived?' (archived)':'')+'</option>'}).join('');
+function bSrc(){return prefs.bsrc==='home'?'home':'store'}
+function renderCoffees(){var s=$('#f_coffee'),cur=coffeeRec(st.coffee);
+  if(cur&&srcOf(cur)!==bSrc())prefs.bsrc=srcOf(cur);
+  Array.prototype.forEach.call(document.querySelectorAll('.srcTog button'),function(b){b.setAttribute('aria-pressed',b.dataset.bs===bSrc()?'true':'false')});
+  s.innerHTML='<option value="">'+(coffees.some(function(c){return!c.archived&&srcOf(c)===bSrc()})?'Choose a coffee…':'No '+(bSrc()==='home'?'home roasted':'store bought')+' coffees yet.')+'</option>'+coffees.filter(function(c){return srcOf(c)===bSrc()&&(!c.archived||c.name===st.coffee)}).sort(function(a,b){return coffeeLabel(a.name).localeCompare(coffeeLabel(b.name),undefined,{numeric:true,sensitivity:'base'})}).map(function(c){return'<option value="'+esc(c.name)+'">'+esc(coffeeLabel(c.name))+(c.archived?' (archived)':'')+'</option>'}).join('');
   s.value=coffeeRec(st.coffee)?st.coffee:''}
 function renderGrinders(){persist();var s=$('#f_grinder');
   if(!grinders.some(function(g){return g.code===st.grinder}))st.grinder=defGrinder();
@@ -1019,6 +1026,7 @@ function openCoffeeForm(i){editIdx=i;var c=i>=0?coffees[i]:{name:'',roaster:'',r
   $('#ac_add').textContent=i>=0?'Save changes':'Add to list';$('#addCoffee').hidden=false;$('#ac_name').focus();$('#addCoffee').scrollIntoView({block:'nearest'})}
 function closeCoffeeForm(){editIdx=-1;$('#addCoffee').hidden=true}
 $('#f_coffee').addEventListener('change',function(e){st.coffee=e.target.value;update()});
+Array.prototype.forEach.call(document.querySelectorAll('.srcTog button'),function(b){b.addEventListener('click',function(){if(bSrc()===b.dataset.bs)return;prefs.bsrc=b.dataset.bs;var c=coffeeRec(st.coffee);if(c&&srcOf(c)!==bSrc())st.coffee='';renderCoffees();update()})});
 $('#c_add').addEventListener('click',function(){openCoffeeForm(-1)});
 $('#ac_cancel').addEventListener('click',closeCoffeeForm);
 $('#ac_home').addEventListener('click',function(){this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true')});
