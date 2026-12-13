@@ -15,6 +15,21 @@ Features: brew log with pour schedules (including Switch valve timing), a home-r
 - **Backups:** the **...** menu at the bottom of the page has **Export backup** and **Import backup** (a JSON file you can keep anywhere).
 - Your data is never stored in this repo.
 
+## Export for AI
+
+The footer "..." menu has **Export for AI**. It writes one readable file, `brewlog-ai-export.json`, with every brew (ratings, notes, pours, grind, water) and every coffee (roast, flavor notes, web link), so you can hand it to an AI assistant. It is overwritten each time you export.
+
+By default the file goes to the `export` folder inside your data folder (for example `/volume1/docker/brewlog/data/export`). To use a different folder, map it in `docker-compose.yml` and point `EXPORT_DIR` at it:
+
+```yaml
+    environment:
+      - EXPORT_DIR=/export
+    volumes:
+      - /volume1/your-shared-folder/coffee:/export
+```
+
+Without the Docker server (opened as a plain file), the button downloads the file instead.
+
 ## Install with Docker (Synology, Linux, anything that runs Docker Compose)
 
 1. **Fork this repo** on GitHub (so updates come from you, not from the original author), then download it or `git clone` your fork.

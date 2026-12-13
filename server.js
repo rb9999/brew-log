@@ -1,11 +1,12 @@
 // Brew Log server: serves index.html and keeps all data in one JSON file.
-// No dependencies. Env: PORT (80), APP_DIR (/app), DATA_DIR (/data)
+// No dependencies. Env: PORT (80), APP_DIR (/app), DATA_DIR (/data), EXPORT_DIR (/data/export)
 const http = require('http'), fs = require('fs'), path = require('path');
 const PORT = +process.env.PORT || 80;
 const APP = process.env.APP_DIR || '/app';
 const DATA = process.env.DATA_DIR || '/data';
 const FILE = path.join(DATA, 'brewlog.json');
 const BK = path.join(DATA, 'backups');
+const EXPORT = process.env.EXPORT_DIR || path.join(DATA, 'export');
 fs.mkdirSync(BK, { recursive: true });
 
 let cur;
@@ -73,6 +74,23 @@ http.createServer((req, res) => {
       cur = { rev: cur.rev + 1, saved: new Date().toISOString(), data: b.data };
       try { save(cur); } catch (e) { return send(res, 500, { error: 'write failed' }); }
       send(res, 200, { rev: cur.rev });
+    });
+    return;
+  }
+  if (url === '/api/export' && req.method === 'POST') {
+    // Writes ONE fixed file name into the configured export folder. The client never chooses the path.
+    let buf = '';
+    req.on('data', c => { buf += c; if (buf.length > 40e6) req.destroy(); });
+    req.on('end', () => {
+      let b;
+      try { b = JSON.parse(buf); } catch (e) { return send(res, 400, { error: 'bad json' }); }
+      if (!b || typeof b.content !== 'string' || !b.content.startsWith('{')) return send(res, 400, { error: 'bad export' });
+      try {
+        fs.mkdirSync(EXPORT, { recursive: true });
+        const dest = path.join(EXPORT, 'brewlog-ai-export.json'), tmp = dest + '.tmp';
+        fs.writeFileSync(tmp, b.content); fs.renameSync(tmp, dest);
+        send(res, 200, { ok: true, where: process.env.EXPORT_LABEL || 'the export folder (brewlog-ai-export.json)' });
+      } catch (e) { send(res, 500, { error: 'write failed' }); }
     });
     return;
   }

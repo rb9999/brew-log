@@ -14,9 +14,12 @@ services:
       # Optional: have "Update app" follow your own fork instead of the original repo.
       # - BREWLOG_REPO=your-github-name/brew-log
       # - BREWLOG_BRANCH=main
+      # Optional: where "Export for AI" writes brewlog-ai-export.json (default: data/export). Map a folder below to use your own.
+      # - EXPORT_DIR=/export
     ports:
       - "8085:80"
     volumes:
       - /volume1/docker/brewlog:/app
       - /volume1/docker/brewlog/data:/data
+      # - /volume1/your-shared-folder/coffee:/export
     restart: unless-stopped
