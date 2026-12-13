@@ -891,7 +891,7 @@ function renderPours(){var box=$('#pours');box.innerHTML='';pvShown=isSw();
     '<button type="button" class="icon" data-rm="'+i+'" aria-label="Remove pour '+(i+1)+'"'+(st.pours.length<2?' disabled':'')+'>×</button>';
     box.appendChild(r);
     if(pvShown){var ks=p.valve==='closed'&&!!p.keep,cl=p.valve==='closed'&&!ks,v=document.createElement('div');v.className='pv';
-      v.innerHTML='<span>Valve</span><button type="button" class="chip" data-vv="open" data-i="'+i+'" aria-pressed="'+(!cl)+'">Open</button><button type="button" class="chip" data-vv="closed" data-i="'+i+'" aria-pressed="'+cl+'">Closed</button><button type="button" class="chip" data-vv="keep" data-i="'+i+'" aria-pressed="'+ks+'">Stays closed</button>'+
+      v.innerHTML='<span>Valve</span><button type="button" class="chip" data-vv="open" data-i="'+i+'" aria-pressed="'+(!cl&&!ks)+'">Open</button><button type="button" class="chip" data-vv="closed" data-i="'+i+'" aria-pressed="'+cl+'">Closed</button><button type="button" class="chip" data-vv="keep" data-i="'+i+'" aria-pressed="'+ks+'">Stays closed</button>'+
         (cl?'<span>opens at</span><input type="text" inputmode="numeric" id="po'+i+'" data-i="'+i+'" data-f="ot" value="'+esc(p.ot||'')+'" placeholder="1:30" aria-label="Pour '+(i+1)+' valve open time"><span id="pg'+i+'"></span>':'');
       box.appendChild(v)}})}
 $('#pours').addEventListener('input',function(e){var d=e.target.dataset;if(d.f){st.pours[+d.i][d.f]=e.target.value;if(st.schedule){st.schedule='';renderScheduleSel()}update()}});
