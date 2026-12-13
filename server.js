@@ -78,18 +78,24 @@ http.createServer((req, res) => {
     return;
   }
   if (url === '/api/export' && req.method === 'POST') {
-    // Writes ONE fixed file name into the configured export folder. The client never chooses the path.
+    // Writes only fixed-pattern .json files inside the configured export folder. The client never chooses a folder.
     let buf = '';
-    req.on('data', c => { buf += c; if (buf.length > 40e6) req.destroy(); });
+    req.on('data', c => { buf += c; if (buf.length > 60e6) req.destroy(); });
     req.on('end', () => {
       let b;
       try { b = JSON.parse(buf); } catch (e) { return send(res, 400, { error: 'bad json' }); }
-      if (!b || typeof b.content !== 'string' || !b.content.startsWith('{')) return send(res, 400, { error: 'bad export' });
+      const files = b && Array.isArray(b.files) ? b.files : (b && typeof b.content === 'string' ? [{ name: 'brewlog-ai-export.json', content: b.content }] : null);
+      const ok = f => f && typeof f.content === 'string' && f.content.startsWith('{') && /^(coffees\/)?[a-z0-9][a-z0-9-]{0,60}\.json$/.test(f.name);
+      if (!files || !files.length || files.length > 500 || !files.every(ok)) return send(res, 400, { error: 'bad export' });
       try {
-        fs.mkdirSync(EXPORT, { recursive: true });
-        const dest = path.join(EXPORT, 'brewlog-ai-export.json'), tmp = dest + '.tmp';
-        fs.writeFileSync(tmp, b.content); fs.renameSync(tmp, dest);
-        send(res, 200, { ok: true, where: process.env.EXPORT_LABEL || 'the export folder (brewlog-ai-export.json)' });
+        const sub = path.join(EXPORT, 'coffees');
+        fs.mkdirSync(sub, { recursive: true });
+        for (const f of files) { const dest = path.join(EXPORT, f.name), tmp = dest + '.tmp'; fs.writeFileSync(tmp, f.content); fs.renameSync(tmp, dest); }
+        if (b.files) { // remove per-coffee files for coffees that no longer exist
+          const keep = new Set(files.map(f => f.name));
+          fs.readdirSync(sub).filter(n => /^[a-z0-9-]+\.json$/.test(n) && !keep.has('coffees/' + n)).forEach(n => fs.unlinkSync(path.join(sub, n)));
+        }
+        send(res, 200, { ok: true, where: process.env.EXPORT_LABEL || 'the export folder' });
       } catch (e) { send(res, 500, { error: 'write failed' }); }
     });
     return;

@@ -17,7 +17,11 @@ Features: brew log with pour schedules (including Switch valve timing), a home-r
 
 ## Export for AI
 
-The footer "..." menu has **Export for AI**. It writes one readable file, `brewlog-ai-export.json`, with every brew (ratings, notes, pours, grind, water) and every coffee (roast, flavor notes, web link), so you can hand it to an AI assistant. It is overwritten each time you export.
+The footer "..." menu has **Export for AI**. It writes readable JSON files you can hand to an AI assistant, and overwrites them each time you export:
+
+- `brewlog-ai-export.json`: every brew (ratings, notes, pours, grind, water) and every coffee (roast, flavor notes, web link) in one file.
+- `brewlog-ai-index.json`: a short list of your coffees (roast level, brew count, average rating) with the file name for each.
+- `coffees/<coffee-name>.json`: one file per coffee with its details and all of its brews, so an AI can look at a single coffee without reading everything.
 
 By default the file goes to the `export` folder inside your data folder (for example `/volume1/docker/brewlog/data/export`). To use a different folder, map it in `docker-compose.yml` and point `EXPORT_DIR` at it:
 

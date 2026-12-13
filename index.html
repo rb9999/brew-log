@@ -1727,7 +1727,7 @@ function buildAIExport(){
   var bs=history.map(function(h){var c=coffeeRec(h.coffee),ro=roastFor(h),dof=dayOff(h),rd=ro?ro.date:(c&&c.roast)||'';
     if(dof==null&&rd&&h.date){var d=Math.round((new Date(h.date+'T12:00:00')-new Date(rd+'T12:00:00'))/864e5);dof=isNaN(d)||d<0?null:d}
     var r=num(h.rating),rs=ro?rStats(ro):null;
-    return{date:h.date,coffee:h.coffee,method:h.method,rating:r,rating_word:rateWord(r),taste_tags:h.taste,notes:h.notes,
+    return{date:h.date,coffee:h.coffee,method:h.method,days_off_roast:dof,rating:r,rating_word:rateWord(r),taste_tags:h.taste,notes:h.notes,
       water:{type:h.waterName,mineral_level:h.waterLevel,target_g:num(h.waterT),actual_g:num(h.waterA)},
       coffee_dose_g:{target:num(h.coffeeT),actual:num(h.coffeeA)},ratio_water_per_coffee:num(h.ratio),
       grinder:h.grinder,grind_setting:h.grind,brew_temp_f:{target:num(h.temp),actual:num(h.tempA)},
@@ -1736,16 +1736,26 @@ function buildAIExport(){
       yield_g:num(h.yield),drawdown_time:h.dd?fmtMS(parseT(h.dd)||0):'',filter:h.filter,tds:num(h.tds),technique:h.tech,
       coffee_details:c?{roaster:c.roaster,roast_level:c.level,roast_date:rd,days_off_roast:dof,home_roasted:!!c.home,flavor_notes:c.flavor,comments:c.comment,web_link:c.url}:(rd?{roast_date:rd,days_off_roast:dof}:undefined),
       home_roast_log:ro?{roast_date:ro.date,weight_loss_percent:rs&&rs.loss!=null?Math.round(rs.loss*10)/10:null,roast_time:rs&&rs.time>0?fmtMS(rs.time):'',first_crack:ro.c1,development_time:rs&&rs.dev!=null?fmtMS(rs.dev):'',development_percent:rs?rs.devPct:null,roast_notes:ro.notes}:undefined}});
-  return aiClean({about:{app:'Brew Log',exported:new Date().toISOString(),what:'Pour-over coffee brews with ratings and notes, plus details for every coffee. Brews are listed newest first and each brew includes its coffee details.',
+  return {about:{app:'Brew Log',exported:new Date().toISOString(),what:'Pour-over coffee brews with ratings and notes, plus details for every coffee. Brews are listed newest first.',
     rating_scale:'1 to 10, in 0.1 steps. 1-2 Poor, 3-4 Meh, 5-6 Pretty good, 7-8 Really good, 9 Fantastic, 10 Unbelievable. Brews with no rating are unrated.',
     units:'Water and coffee in grams, temperatures in degrees F, times as m:ss. Pour start_time is the time the pour begins, cumulative_water_g is the total water on the scale after that pour. Switch brews also record the valve state for each pour. Retention can be estimated as total water minus yield_g.',
     notes:'ratio_water_per_coffee is grams of water per gram of coffee. grind_setting is the dial number on the named grinder. days_off_roast is brew date minus roast date. home_roast_log appears when the coffee was roasted at home and logged.'},
-    coffees:cs,brews:bs})}
+    coffees:cs,brews:bs}}
+function aiSlug(n,used){var b=String(n||'coffee').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50)||'coffee',s=b,i=2;while(used[s])s=b+'-'+(i++);used[s]=1;return s}
+function buildAIFiles(){
+  var all=buildAIExport(),used={},files=[],idx=[];
+  all.coffees.forEach(function(c){var slug=aiSlug(c.name,used),k=(c.name||'').trim().toLowerCase(),
+    bs=all.brews.filter(function(b){return(b.coffee||'').trim().toLowerCase()===k}).map(function(b){var o=Object.assign({},b);delete o.coffee;delete o.coffee_details;return o}),
+    ds=bs.map(function(b){return b.date}).filter(Boolean).sort(),file='coffees/'+slug+'.json';
+    files.push({name:file,content:JSON.stringify(aiClean({about:{app:'Brew Log',exported:all.about.exported,what:'All brews of one coffee, newest first, with the coffee details.',rating_scale:all.about.rating_scale,units:all.about.units,notes:all.about.notes},coffee:c,brews:bs}),null,1)});
+    idx.push({name:c.name,roast_level:c.roast_level,home_roasted:c.home_roasted,archived_finished:c.archived_finished,brews_logged:c.brews_logged,average_rating:c.average_rating,first_brew:ds[0],last_brew:ds[ds.length-1],file:file})});
+  files.unshift({name:'brewlog-ai-index.json',content:JSON.stringify(aiClean({about:{app:'Brew Log',exported:all.about.exported,what:'Index of coffees. Open the listed file for one coffee, or brewlog-ai-export.json for all brews of all coffees together.',rating_scale:all.about.rating_scale},coffees:idx}),null,1)});
+  files.unshift({name:'brewlog-ai-export.json',content:JSON.stringify(aiClean(all),null,1)});
+  return files}
 $('#aiExportBtn').addEventListener('click',function(){
-  var text=JSON.stringify(buildAIExport(),null,1),n=history.length,nm='brewlog-ai-export.json';
-  function dl(msg){download(nm,text);toast(msg)}
-  if(!SYNC){dl('Downloaded '+n+' brews for AI.');return}
-  fetch('/api/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:text})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){toast('Saved '+n+' brews to '+(j.where||'the export folder')+'.')}).catch(function(){dl('Could not save on the NAS (tap Update app first). Downloaded instead.')})});
+  var files=buildAIFiles(),n=history.length;
+  if(!SYNC){download(files[0].name,files[0].content);toast('Downloaded the all-brews file for AI.');return}
+  fetch('/api/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files:files})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){toast('Saved '+n+' brews ('+(files.length-2)+' coffee files) to '+(j.where||'the export folder')+'.')}).catch(function(){download(files[0].name,files[0].content);toast('Could not save on the NAS (tap Update app first). Downloaded the all-brews file instead.')})});
 $('#importBtn').addEventListener('click',function(){$('#importFile').click()});
 $('#importFile').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();
   r.onload=function(){try{var d=JSON.parse(r.result);if(!Array.isArray(d.coffees)||!Array.isArray(d.history))throw 0;
