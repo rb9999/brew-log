@@ -1619,9 +1619,9 @@ function ratePanel(h){var d=brate[h.id],box=document.createElement('div');box.cl
   box.innerHTML='<span class="hint" style="display:block">Taste tags</span><div class="chips"></div>'+
     '<label class="hint" for="rp_n'+h.id+'" style="display:block;margin-top:10px">Notes</label><textarea id="rp_n'+h.id+'" rows="3" placeholder="What you tasted, what to change next time"></textarea>'+
     '<div class="srcRow" style="margin-top:10px"><label class="hint" for="rp_r'+h.id+'">Rating, 1.0 to 10.0</label><span class="rateWord"></span></div>'+
-    '<div style="display:flex;align-items:center;gap:10px"><input type="text" inputmode="decimal" class="num rate-in" id="rp_r'+h.id+'" placeholder="N/A" autocomplete="off"><button type="button" class="btn primary small" data-a="save" style="margin:0">Save</button></div>'+
+    '<input type="text" inputmode="decimal" class="num rate-in" id="rp_r'+h.id+'" placeholder="N/A" autocomplete="off">'+
     '<div class="hint">'+(rs.length?'Best '+Math.max.apply(null,rs).toFixed(1)+' \u00b7 Worst '+Math.min.apply(null,rs).toFixed(1)+' ('+rs.length+(rs.length===1?' rated brew':' rated brews')+' of this coffee)':'')+'</div>'+
-    '<div class="acts" style="margin-top:10px"><button type="button" class="btn small ghost" data-a="cancel">Cancel</button><button type="button" class="btn small ghost" data-a="full">Full edit</button></div>';
+    '<div class="acts" style="margin-top:10px"><button type="button" class="btn primary small" data-a="save">Save</button><button type="button" class="btn small ghost" data-a="cancel">Cancel</button><button type="button" class="btn small ghost" data-a="full">Full edit</button></div>';
   var inp=box.querySelector('input.rate-in'),ta=box.querySelector('textarea'),word=box.querySelector('.rateWord'),chips=box.querySelector('.chips');
   inp.value=d.r;ta.value=d.notes;word.textContent=rateWord(num(d.r));
   function drawChips(){chips.innerHTML='';TASTE.forEach(function(t){var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',d.taste.indexOf(t)>-1?'true':'false');b.addEventListener('click',function(){toggle(d.taste,t);drawChips()});chips.appendChild(b)})}
