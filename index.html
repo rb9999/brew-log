@@ -209,6 +209,9 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:44px}
 .moreMenu{position:absolute;bottom:calc(100% + 8px);left:0;min-width:190px;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:2px;z-index:40;box-shadow:0 6px 0 rgba(0,0,0,.18)}
 .moreMenu[hidden]{display:none}
 .rateWord{font-size:12px;color:var(--muted)}
+.ratepanel{margin:8px 0 4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ratepanel .num{max-width:110px}.ratepanel textarea{width:100%;box-sizing:border-box;margin-top:4px}
+.rateRow{margin:6px 0 2px}
 .srcRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .srcTog{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
 .srcTog button{font:inherit;font-size:12px;line-height:1;padding:6px 10px;min-height:28px;background:transparent;color:var(--muted);border:0;cursor:pointer}
@@ -1610,6 +1613,30 @@ function renderBrews(){var sh=history.filter(inScope);if(bf.coffee&&!sh.some(fun
   Array.prototype.forEach.call(document.querySelectorAll('#b_scope .chip'),function(b){b.setAttribute('aria-pressed',b.dataset.s===bf.scope?'true':'false')});
   Array.prototype.forEach.call(document.querySelectorAll('#b_src .chip'),function(b){b.setAttribute('aria-pressed',b.dataset.src===bf.src?'true':'false')});
   $('#b_min').value=String(bf.min);$('#b_sort').value=bf.sort;$('#b_q').value=bf.q;renderBrewChips();renderBrewList()}
+var brate={};
+function ratePanel(h){var d=brate[h.id],box=document.createElement('div');box.className='ratepanel';
+  var n=(h.coffee||'').trim().toLowerCase(),rs=history.filter(function(x){return x!==h&&(x.coffee||'').trim().toLowerCase()===n}).map(function(x){return num(x.rating)}).filter(function(x){return x!=null});
+  box.innerHTML='<div class="srcRow"><label class="hint" for="rp_r'+h.id+'">Rating, 1.0 to 10.0</label><span class="rateWord"></span></div>'+
+    '<input type="text" inputmode="decimal" class="num rate-in" id="rp_r'+h.id+'" placeholder="N/A" autocomplete="off">'+
+    '<div class="hint">'+(rs.length?'Best '+Math.max.apply(null,rs).toFixed(1)+' \u00b7 Worst '+Math.min.apply(null,rs).toFixed(1)+' ('+rs.length+(rs.length===1?' rated brew':' rated brews')+' of this coffee)':'')+'</div>'+
+    '<span class="hint" style="display:block;margin-top:10px">Taste tags</span><div class="chips"></div>'+
+    '<label class="hint" for="rp_n'+h.id+'" style="display:block;margin-top:10px">Notes</label><textarea id="rp_n'+h.id+'" rows="3" placeholder="What you tasted, what to change next time"></textarea>'+
+    '<div class="acts" style="margin-top:10px"><button type="button" class="btn primary small" data-a="save">Save</button><button type="button" class="btn small ghost" data-a="cancel">Cancel</button><button type="button" class="btn small ghost" data-a="full">Full edit</button></div>';
+  var inp=box.querySelector('input'),ta=box.querySelector('textarea'),word=box.querySelector('.rateWord'),chips=box.querySelector('.chips');
+  inp.value=d.r;ta.value=d.notes;word.textContent=rateWord(num(d.r));
+  function drawChips(){chips.innerHTML='';TASTE.forEach(function(t){var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',d.taste.indexOf(t)>-1?'true':'false');b.addEventListener('click',function(){toggle(d.taste,t);drawChips()});chips.appendChild(b)})}
+  drawChips();
+  inp.addEventListener('input',function(){d.r=inp.value;word.textContent=rateWord(num(inp.value))});
+  inp.addEventListener('change',function(){var v=num(inp.value);if(v!=null){v=Math.min(10,Math.max(1,v));inp.value=v.toFixed(1);d.r=inp.value;word.textContent=rateWord(v)}});
+  ta.addEventListener('input',function(){d.notes=ta.value});
+  box.querySelector('[data-a=cancel]').addEventListener('click',function(){delete brate[h.id];renderBrewList()});
+  box.querySelector('[data-a=full]').addEventListener('click',function(){delete brate[h.id];startEdit(h)});
+  box.querySelector('[data-a=save]').addEventListener('click',function(){
+    var v=num(d.r);if((d.r||'').trim()&&v==null){inp.focus();toast('Enter the rating as a number from 1 to 10.');return}
+    if(v!=null)h.rating=Math.min(10,Math.max(1,v)).toFixed(1);
+    h.taste=d.taste.slice();h.notes=(d.notes||'').trim();
+    delete brate[h.id];persist();renderBrewList();renderHist();toast(v!=null?'Rated '+h.rating+'.':'Saved.')});
+  return box}
 function renderBrewList(){var list=brewsFiltered(),n=activeCount();
   var hid=history.filter(function(h){return srcOk(h)&&!inScope(h)}).length;
   $('#b_count').textContent=list.length+' of '+history.filter(function(h){return inScope(h)&&srcOk(h)}).length+' brews'+(hid?' · '+hid+(bf.scope==='active'?' from finished coffees hidden':' from active coffees hidden'):'');$('#b_clear').hidden=!n;$('#b_fcount').textContent=(bf.q?n-1:n)?'('+(bf.q?n-1:n)+')':'';
@@ -1624,6 +1651,7 @@ function renderBrewList(){var list=brewsFiltered(),n=activeCount();
     li.innerHTML='<button type="button" class="bhead" aria-expanded="'+open+'"><span class="b1"><strong>'+esc(coffeeLabel(h.coffee))+'</strong>'+(h.method?'<span class="meth">'+esc(h.method)+'</span>':'')+'<span class="rate">'+(r!=null?r.toFixed(1):'–')+'</span></span>'+
       '<span class="b2">'+meta+'</span><span class="bstats s5">'+stat('Grind',h.grind?h.grinder+' '+h.grind:'')+stat('Water',wt!=null?r1(wt)+' g':'')+stat('Temp',h.temp?h.temp+(h.tempA?' ('+h.tempA+')':'')+'°F':'')+stat('Coffee',cw!=null?r1(cw)+' g':'')+stat('Retained',rtn&&rtn.perG!=null?rtn.perG.toFixed(1)+' g/g':'')+stat('Ratio',wt!=null&&cw?'1:'+r1(wt/cw):'')+'</span>'+(valveLine(h)?'<span class="b2">Valve: '+esc(valveLine(h))+'</span>':'')+(open||!h.notes?'':'<span class="b3">'+esc(h.notes)+'</span>')+'<span class="btags">'+tags.join('')+'</span></button>';
     li.querySelector('.bhead').addEventListener('click',function(){bopen[h.id]=!open;renderBrewList()});
+    if(r==null){if(brate[h.id])li.appendChild(ratePanel(h));else{var rr=document.createElement('div');rr.className='rateRow';rr.innerHTML='<button type="button" class="btn small primary">Rate</button>';rr.firstChild.addEventListener('click',function(){brate[h.id]={r:'',taste:(h.taste||[]).slice(),notes:h.notes||''};renderBrewList()});li.appendChild(rr)}}
     if(open){var body=document.createElement('div');body.className='bbody';
       body.innerHTML='<div class="card">'+cardFor(h,true)+'</div><div class="acts"><button type="button" class="btn primary small" data-a="again">Brew again</button><button type="button" class="btn small" data-a="edit">Edit</button><button type="button" class="btn small ghost" data-a="del">Delete</button></div>';
       body.querySelector('[data-a=again]').addEventListener('click',function(){startFrom(h)});
